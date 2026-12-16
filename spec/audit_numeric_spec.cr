@@ -31,6 +31,25 @@ describe "audited numeric and matrix behavior" do
     plot.padding.should eq(0)
   end
 
+  it "shows the highest bin when several bins share a column" do
+    data = (1..30).map(&.to_f64) + Array.new(99, 1.0)
+    plot = UnicodePlot.histogram(data, nbins: 30, vertical: true, width: 5)
+
+    plot.ncols.should eq(5)
+    plot.to_s.lines[1].strip.should eq("100  █")
+  end
+
+  it "renders custom symbols, borders, and y labels in vertical histograms" do
+    plot = UnicodePlot.histogram([1.0, 2.0, 2.0], vertical: true,
+      symbols: ['*'], border: :solid, ylabel: "Count")
+    rendered = plot.to_s
+
+    rendered.should contain('*')
+    rendered.should_not contain('█')
+    rendered.should contain('│')
+    rendered.should contain("Count")
+  end
+
   it "keeps large constant histograms finite and empty display options" do
     plot = UnicodePlot.histogram([1e20, 1e20])
     plot.graphics.as(UnicodePlot::BarplotGraphics).bars.sum.should eq(2.0)

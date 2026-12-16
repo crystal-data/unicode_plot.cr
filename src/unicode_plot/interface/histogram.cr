@@ -32,15 +32,15 @@ module UnicodePlot
     color : Symbol | UInt32 | {Int32, Int32, Int32} = :green,
     title : String = "",
     xlabel : String = "",
-    ylabel : String = "", # currently unused; kept for API compatibility
-    border : Symbol = :barplot,
+    ylabel : String = "",
+    border : Symbol = vertical ? :corners : :barplot,
     margin : Int32 = 3,
     padding : Int32 = 1,
     labels : Bool = true,
     unicode_exponent : Bool = true,
     thousands_separator : Char = ' ',
     xscale : Symbol | Proc(Float64, Float64) = :identity,
-    symbols : Array(Char) = ['▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'],
+    symbols : Array(Char) = vertical ? ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'] : ['▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'],
     width : Int32? = nil,
   ) : Plot
     raise ArgumentError.new("closed must be :left or :right") unless closed == :left || closed == :right
@@ -48,6 +48,7 @@ module UnicodePlot
       unless xscale.is_a?(Symbol) && xscale == :identity
         raise ArgumentError.new("xscale is not supported for vertical histogram")
       end
+      raise ArgumentError.new("symbols must not be empty") if symbols.empty?
     end
 
     if data.empty?
@@ -73,7 +74,7 @@ module UnicodePlot
     if vertical
       histogram_vertical_plot(raw_data, n_bins, dmin, dmax,
         stats: stats, xlabel: xlabel, closed: closed,
-        color: color, title: title,
+        color: color, title: title, ylabel: ylabel, border: border, symbols: symbols,
         margin: margin, padding: padding, labels: labels,
         unicode_exponent: unicode_exponent,
         thousands_separator: thousands_separator,
@@ -142,6 +143,9 @@ module UnicodePlot
     closed : Symbol,
     color : Symbol | UInt32 | {Int32, Int32, Int32},
     title : String,
+    ylabel : String,
+    border : Symbol,
+    symbols : Array(Char),
     margin : Int32,
     padding : Int32,
     labels : Bool,
@@ -160,7 +164,7 @@ module UnicodePlot
            end
 
     histogram_vertical(vert_counts, edges,
-      color: color, title: title, xlabel: info,
+      color: color, title: title, xlabel: info, ylabel: ylabel, border: border, symbols: symbols,
       margin: margin, padding: padding, labels: labels,
       unicode_exponent: unicode_exponent, thousands_separator: thousands_separator, width: width)
   end
@@ -198,71 +202,46 @@ module UnicodePlot
 
   private def histogram_vertical(
     counts : Array(Float64), edges : Array(Float64),
-    *, color : Symbol | UInt32 | {Int32, Int32, Int32}, title : String, xlabel : String,
-    margin : Int32, padding : Int32, labels : Bool,
+    *, color : Symbol | UInt32 | {Int32, Int32, Int32}, title : String, xlabel : String, ylabel : String,
+    border : Symbol, symbols : Array(Char), margin : Int32, padding : Int32, labels : Bool,
     unicode_exponent : Bool, thousands_separator : Char, width : Int32?,
   ) : Plot
     edge_min = edges.first
     edge_max = edges.last
-    n_bins = counts.size
     max_val = counts.max.to_f
     max_val = 1.0 if max_val <= 0.0
-    actual_width = width || n_bins
-    # Use xticks/yticks:false to set axis labels manually with exact values,
-    # bypassing plotting_range_narrow rounding that distorts histogram edges and scale.
-    # Julia uses a BlockCanvas by default for vertical histograms as of v3.8.4.
     plot = build_plot(
       [edge_min, edge_max], [0.0, max_val],
       canvas_type: :block,
-      title: title, xlabel: xlabel,
-      border: :corners,
-      width: actual_width,
+      title: title, xlabel: xlabel, ylabel: ylabel,
+      border: border,
+      width: width || counts.size,
       margin: margin, padding: padding, labels: labels,
-      ylim: {0.0, max_val},
+      xlim: {edge_min, edge_max}, ylim: {0.0, max_val},
       grid: false,
-      xticks: false,
-      yticks: false,
       unicode_exponent: unicode_exponent,
       thousands_separator: thousands_separator,
     )
-    bc = ansi_color(border_color)
-    fmt = ->(v : Float64) { nice_repr(v, unicode_exponent, thousands_separator) }
-    plot.label!(:bl, fmt.call(edge_min), bc)
-    plot.label!(:br, fmt.call(edge_max), bc)
     can = plot.canvas
-    plot.label!(:l, 1, fmt.call(max_val), bc)
-    plot.label!(:l, can.nrows, fmt.call(0.0), bc)
     bar_color = plot_color(color)
-    vbar = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
-    (1..can.ncols).each do |col|
-      draw_vhist_col!(can, col, counts, edges, max_val, bar_color, vbar)
+    full_symbol = symbols.last
+    row_height = max_val / can.nrows
+    # Draw each bin at its center so bins sharing a column still contribute.
+    counts.each_with_index do |count, i|
+      center = edges[i] + (edges[i + 1] - edges[i]) / 2.0
+      bar_height = count / max_val * can.nrows
+      full_rows = symbols.size == 1 ? bar_height.round.to_i32 : bar_height.floor.to_i32
+      1.upto(full_rows) do |row|
+        can.annotate!(center, (row - 0.5) * row_height, full_symbol, bar_color, false)
+      end
+      if symbols.size > 1
+        partial = ((bar_height - full_rows) * symbols.size).round.to_i32
+        if 1 <= partial <= symbols.size
+          can.annotate!(center, (full_rows + 0.5) * row_height, symbols[partial - 1], bar_color, false)
+        end
+      end
     end
     plot
-  end
-
-  private def draw_vhist_col!(can, col, counts, edges, max_val, bar_color, vbar)
-    # Map column to bin using the intended edge coordinate system (not canvas coords,
-    # which may be rounded by plotting_range_narrow).
-    x_mid = edges.first + (col - 0.5) * (edges.last - edges.first) / can.ncols.to_f
-    bin_idx = histogram_bin_index(edges, x_mid, :left)
-    h = counts[bin_idx].to_f
-    return unless h > 0
-    h_chars = h / max_val * can.nrows.to_f
-    full = h_chars.floor.to_i32
-    frac = h_chars - full
-    (1..can.nrows).each do |row|
-      row_from_bottom = can.nrows - row + 1
-      ch = if row_from_bottom <= full
-             '█'
-           elsif row_from_bottom == full + 1 && frac > 0
-             frac_idx = (frac * 8).round.to_i32
-             next if frac_idx <= 0
-             vbar[frac_idx]
-           else
-             next
-           end
-      can.char_point!(col, row, ch, bar_color, false)
-    end
   end
 
   # Round edge value to appropriate precision based on bin width (like Julia's float_round_log10).
