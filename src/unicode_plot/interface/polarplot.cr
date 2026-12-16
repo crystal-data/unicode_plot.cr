@@ -190,8 +190,6 @@ module UnicodePlot
     plot.label!(:r, row, degrees ? "0°" : "0", grid_color)
     plot.label!(:t, degrees ? "90°" : "π / 2", grid_color)
     plot.label!(:l, row, degrees ? "180°" : "π", grid_color)
-    # Julia currently uses "3π / 4" here, but 270° corresponds to "3π / 2".
-    # Keep the mathematically correct label intentionally.
     plot.label!(:b, degrees ? "270°" : "3π / 2", grid_color)
 
     polar_range(mr, big_r, num_rad_lab).each do |radius|
