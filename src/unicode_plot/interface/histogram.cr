@@ -210,9 +210,10 @@ module UnicodePlot
     actual_width = width || n_bins
     # Use xticks/yticks:false to set axis labels manually with exact values,
     # bypassing plotting_range_narrow rounding that distorts histogram edges and scale.
+    # Julia draws the bars as character annotations on the default Braille canvas.
     plot = build_plot(
       [edge_min, edge_max], [0.0, max_val],
-      canvas_type: :block,
+      canvas_type: :braille,
       title: title, xlabel: xlabel,
       border: :corners,
       width: actual_width,

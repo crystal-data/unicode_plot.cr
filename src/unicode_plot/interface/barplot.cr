@@ -60,9 +60,11 @@ module UnicodePlot
     char_width = width || default_width
     fmt = if integer_labels
             ->(x : Float64) {
-              x.finite? && x >= Int64::MIN.to_f && x < Int64::MAX.to_f ?
-                nice_repr(x.round.to_i64, unicode_exponent, thousands_separator) :
+              if x.finite? && x >= Int64::MIN.to_f && x < Int64::MAX.to_f
+                nice_repr(x.round.to_i64, unicode_exponent, thousands_separator)
+              else
                 nice_repr(x, unicode_exponent, thousands_separator)
+              end
             }
           else
             ->(x : Float64) { bar_float_label(x, unicode_exponent, thousands_separator) }
