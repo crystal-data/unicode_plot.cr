@@ -32,5 +32,5 @@ require "./unicode_plot/interface/stairs"
 module UnicodePlot
   extend self
 
-  VERSION = "0.1.1"
+  VERSION = "0.1.2"
 end
