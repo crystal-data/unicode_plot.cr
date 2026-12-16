@@ -5,10 +5,6 @@
 
 Unicode terminal plots for Crystal, ported from Julia's [UnicodePlots.jl](https://github.com/JuliaPlots/UnicodePlots.jl).
 
-🚧 **UNDER CONSTRUCTION** 🚧
-
-- API and behavior are still being aligned with UnicodePlots.jl.
-
 ## Current coverage
 
 Implemented plot interfaces:
