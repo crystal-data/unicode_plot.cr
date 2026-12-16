@@ -319,8 +319,9 @@ module UnicodePlot
 
     bc = ansi_color(border_color)
     if xticks
-      m_x = nice_repr(mx, unicode_exponent, thousands_separator)
-      b_x = nice_repr(bx, unicode_exponent, thousands_separator)
+      label_min, label_max = xscale.is_a?(Proc) ? {raw_xmin, raw_xmax} : {mx, bx}
+      m_x = nice_repr(label_min, unicode_exponent, thousands_separator)
+      b_x = nice_repr(label_max, unicode_exponent, thousands_separator)
       base_x = xscale.is_a?(Symbol) ? BASES[xscale.as(Symbol)]? : nil
       if base_x
         pfx = base_x + (unicode_exponent ? "" : "^")
@@ -331,8 +332,9 @@ module UnicodePlot
       plot.label!(:br, xflip ? m_x : b_x, bc)
     end
     if yticks
-      m_y = nice_repr(my, unicode_exponent, thousands_separator)
-      b_y = nice_repr(by, unicode_exponent, thousands_separator)
+      label_min, label_max = yscale.is_a?(Proc) ? {raw_ymin, raw_ymax} : {my, by}
+      m_y = nice_repr(label_min, unicode_exponent, thousands_separator)
+      b_y = nice_repr(label_max, unicode_exponent, thousands_separator)
       base_y = yscale.is_a?(Symbol) ? BASES[yscale.as(Symbol)]? : nil
       if base_y
         pfx = base_y + (unicode_exponent ? "" : "^")

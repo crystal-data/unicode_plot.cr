@@ -8,11 +8,18 @@ private def painted_cells(plot : UnicodePlot::Plot) : Int32
 end
 
 describe "audited axis and line behavior" do
-  it "uses the transformed range for a Proc scale" do
-    plot = UnicodePlot.scatterplot([1.0, 2.0], [1.0, 2.0],
-      xscale: ->(x : Float64) { x * 2.0 }, grid: false)
+  it "uses transformed coordinates and original tick values for Proc scales" do
+    plot = UnicodePlot.scatterplot([1.0, 2.0], [1.0, 10.0],
+      xscale: ->(x : Float64) { x * 2.0 },
+      yscale: ->(y : Float64) { Math.log10(y) }, xflip: true, grid: false)
     plot.canvas.origin_x.should eq(2.0)
     plot.canvas.width.should eq(2.0)
+    plot.canvas.origin_y.should eq(0.0)
+    plot.canvas.height.should eq(1.0)
+    plot.decorations[:bl].should eq("2")
+    plot.decorations[:br].should eq("1")
+    plot.labels_left[1].should eq("10")
+    plot.labels_left[plot.nrows].should eq("1")
     painted_cells(plot).should eq(2)
   end
 
