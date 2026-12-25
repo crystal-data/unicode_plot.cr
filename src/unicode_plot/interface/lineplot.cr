@@ -449,8 +449,13 @@ module UnicodePlot
     col = plot_color(c)
     plot.label!(:r, name, col) unless name.empty?
     nx = x.size
-    plot.lines!(x, y, col, plot.canvas.blend?)
-    if head_tail && nx > 0
+    if nx == 1
+      point_color = head_tail.in?(:head, :tail, :both) ? complement(col) : col
+      plot.points!(x, y, point_color, plot.canvas.blend?)
+    else
+      plot.lines!(x, y, col, plot.canvas.blend?)
+    end
+    if head_tail && nx > 1
       n = Math.min((head_tail_frac * nx).to_i32, nx - 1)
       comp = complement(col)
       callable = n > 0 ? :lines : :points

@@ -67,6 +67,28 @@ describe UnicodePlot do
       s.should contain("└")
     end
 
+    it "draws a single-point line series at its coordinates" do
+      plot = UnicodePlot.lineplot([3.0], [5.0], grid: false)
+      expected = UnicodePlot.scatterplot([3.0], [5.0], grid: false)
+      plot.to_s.should eq(expected.to_s)
+    end
+
+    it "draws a single-point series added to an existing line plot" do
+      plot = UnicodePlot.lineplot([0.0, 4.0], [0.0, 6.0], grid: false)
+      expected = UnicodePlot.lineplot([0.0, 4.0], [0.0, 6.0], grid: false)
+
+      UnicodePlot.lineplot!(plot, [1.0], [4.0], name: "point")
+      UnicodePlot.scatterplot!(expected, [1.0], [4.0], name: "point")
+
+      plot.to_s.should eq(expected.to_s)
+    end
+
+    it "draws a single-point series only once when highlighting both ends" do
+      plot = UnicodePlot.lineplot([0.5], [0.5], canvas: :density, grid: false,
+        xlim: {0.0, 1.0}, ylim: {0.0, 1.0}, width: 5, height: 5, head_tail: :both)
+      plot.canvas.grid_at(3, 3).should eq(1_u32)
+    end
+
     it "raises on mismatched x/y lengths" do
       expect_raises(ArgumentError, /same length/) do
         UnicodePlot.lineplot([1.0, 2.0], [1.0, 2.0, 3.0])
