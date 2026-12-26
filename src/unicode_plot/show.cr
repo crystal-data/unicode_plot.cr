@@ -186,7 +186,6 @@ module UnicodePlot
     end
 
     # Print top labels (:t, :tl, :tr)
-    top_label_rows = 0
     if has_labels
       top_label_rows = print_labels(io, p, :t, nc - 2, border_left_pad + blank_in.to_s, blank_in.to_s + " " * max_len_r, blank_in, use_color)
       io << '\n' if top_label_rows > 0
@@ -216,10 +215,7 @@ module UnicodePlot
       if has_labels
         left_str = p.labels_left[row]? || ""
         left_col = p.colors_left[row]? || bc
-        right_str = p.labels_right[row]? || ""
-        right_col = p.colors_right[row]? || bc
         left_len = display_width(left_str)
-        right_len = display_width(right_str)
 
         if !p.compact_labels? && row == y_lab_row && !ylab.empty?
           print_color(io, INVALID_COLOR, ylab, use_color)

@@ -282,22 +282,20 @@ module UnicodePlot
 
   # Terminal column width for ordinary text. Emoji sequence width remains terminal-dependent.
   def display_width(str : String) : Int32
-    no_ansi_escape(str).each_char.sum do |char|
-      code = char.ord
-      if code == 0 || code < 32 || (0x7f..0x9f).includes?(code) ||
-         (0x0300..0x036f).includes?(code) || (0x1ab0..0x1aff).includes?(code) ||
-         (0x1dc0..0x1dff).includes?(code) || (0x20d0..0x20ff).includes?(code) ||
-         (0xfe20..0xfe2f).includes?(code)
-        0
-      elsif (0x1100..0x115f).includes?(code) || (0x2329..0x232a).includes?(code) ||
-            (0x2e80..0xa4cf).includes?(code) || (0xac00..0xd7a3).includes?(code) ||
-            (0xf900..0xfaff).includes?(code) || (0xfe10..0xfe19).includes?(code) ||
-            (0xfe30..0xfe6f).includes?(code) || (0xff01..0xff60).includes?(code) ||
-            (0xffe0..0xffe6).includes?(code)
-        2
-      else
-        1
-      end
+    no_ansi_escape(str).each_char.sum { |char| display_width(char) }
+  end
+
+  def display_width(char : Char) : Int32
+    case char.ord
+    when 0..31, 0x7f..0x9f, 0x0300..0x036f, 0x1ab0..0x1aff,
+         0x1dc0..0x1dff, 0x20d0..0x20ff, 0xfe20..0xfe2f
+      0
+    when 0x1100..0x115f, 0x2329..0x232a, 0x2e80..0xa4cf, 0xac00..0xd7a3,
+         0xf900..0xfaff, 0xfe10..0xfe19, 0xfe30..0xfe6f, 0xff01..0xff60,
+         0xffe0..0xffe6
+      2
+    else
+      1
     end
   end
 

@@ -219,15 +219,15 @@ module UnicodePlot
       return unless dx.finite? && dy.finite?
       first = 0.0
       last = 1.0
-      { {-dx, x1}, {dx, @pixel_width.to_f - x1}, {-dy, y1}, {dy, @pixel_height.to_f - y1} }.each do |p, q|
-        if p == 0.0
-          return if q < 0.0
+      { {-dx, x1}, {dx, @pixel_width.to_f - x1}, {-dy, y1}, {dy, @pixel_height.to_f - y1} }.each do |delta, limit|
+        if delta == 0.0
+          return if limit < 0.0
         else
-          t = q / p
-          if p < 0.0
-            first = Math.max(first, t)
+          fraction = limit / delta
+          if delta < 0.0
+            first = Math.max(first, fraction)
           else
-            last = Math.min(last, t)
+            last = Math.min(last, fraction)
           end
           return if first > last
         end
@@ -353,22 +353,11 @@ module UnicodePlot
       point = pixel_to_char_point(px, py)
       return self unless point
       cx, cy = point
-      n = UnicodePlot.display_width(text)
-      cx = case halign
-           when :center, :hcenter then cx - n // 2
-           when :left             then cx
-           when :right            then cx - (n - 1)
-           else                        cx
-           end
-      cy = case valign
-           when :top    then cy + 1
-           when :bottom then cy - 1
-           else              cy
-           end
-      col = cx
+      col = annotation_column(cx, UnicodePlot.display_width(text), halign)
+      cy = annotation_row(cy, valign)
       last_col = nil.as(Int32?)
       text.each_char do |chr|
-        char_width = UnicodePlot.display_width(chr.to_s)
+        char_width = UnicodePlot.display_width(chr)
         if char_width == 0
           if previous = last_col
             index = (cy - 1) * @ncols + previous - 1
@@ -383,9 +372,25 @@ module UnicodePlot
       self
     end
 
+    private def annotation_column(column : Int32, width : Int32, halign : Symbol) : Int32
+      case halign
+      when :center, :hcenter then column - width // 2
+      when :right            then column - (width - 1)
+      else                        column
+      end
+    end
+
+    private def annotation_row(row : Int32, valign : Symbol) : Int32
+      case valign
+      when :top    then row + 1
+      when :bottom then row - 1
+      else              row
+      end
+    end
+
     def char_point!(col : Int32, row : Int32, char : Char, color : UInt32, blend : Bool) : Nil
       return unless 1 <= row <= @nrows && 1 <= col <= @ncols
-      width = UnicodePlot.display_width(char.to_s)
+      width = UnicodePlot.display_width(char)
       return if width == 2 && col == @ncols
       @annotations[(row - 1) * @ncols + col - 1] = char.to_s
       @annotations[(row - 1) * @ncols + col] = "" if width == 2
