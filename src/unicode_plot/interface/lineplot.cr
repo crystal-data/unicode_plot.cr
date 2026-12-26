@@ -458,28 +458,24 @@ module UnicodePlot
     if head_tail && nx > 1
       n = Math.min((head_tail_frac * nx).to_i32, nx - 1)
       comp = complement(col)
-      callable = n > 0 ? :lines : :points
-      if head_tail == :head || head_tail == :both
-        xs_head = x[(nx - 1 - n)..]
-        ys_head = y[(nx - 1 - n)..]
-        if callable == :lines
-          plot.lines!(xs_head, ys_head, comp, plot.canvas.blend?)
-        else
-          plot.points!(xs_head, ys_head, comp, plot.canvas.blend?)
-        end
+      if head_tail.in?(:head, :both)
+        start = nx - 1 - n
+        draw_line_end!(plot, x[start..], y[start..], comp, n)
       end
-      if head_tail == :tail || head_tail == :both
-        xs_tail = x[..n]
-        ys_tail = y[..n]
-        if callable == :lines
-          plot.lines!(xs_tail, ys_tail, comp, plot.canvas.blend?)
-        else
-          plot.points!(xs_tail, ys_tail, comp, plot.canvas.blend?)
-        end
+      if head_tail.in?(:tail, :both)
+        draw_line_end!(plot, x[..n], y[..n], comp, n)
       end
     end
     plot.series += 1
     plot
+  end
+
+  private def draw_line_end!(plot : Plot, x : Array(Float64), y : Array(Float64), color : UInt32, segments : Int32) : Nil
+    if segments > 0
+      plot.lines!(x, y, color, plot.canvas.blend?)
+    else
+      plot.points!(x, y, color, plot.canvas.blend?)
+    end
   end
 
   # EXPERIMENTAL: appends Time x-axis data to an existing plot using Unix seconds internally.

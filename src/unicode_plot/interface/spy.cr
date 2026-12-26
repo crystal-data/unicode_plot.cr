@@ -7,9 +7,7 @@ module UnicodePlot
       {2, 2}
     when :ascii
       {3, 3}
-    when :dot
-      {2, 1}
-    when :density
+    when :dot, :density
       {2, 1}
     else
       raise ArgumentError.new("unknown canvas: #{canvas}")
@@ -131,7 +129,7 @@ module UnicodePlot
     matrix.each_cell do |row, col, value|
       v = value.to_f64
       is_zero = v == 0.0
-      next if show_zeros ? !is_zero : is_zero
+      next if is_zero != show_zeros
 
       rows << row_coords[row]
       cols << col_coords[col]
@@ -181,24 +179,19 @@ module UnicodePlot
       min_width: 1,
     )
 
-    if color != :auto
-      point_color = plot_color(color)
-      plot.points!(cols, rows, point_color, plot.canvas.blend?)
-      plot.label!(:r, 1, show_zeros ? "⩵ 0" : "≠ 0", point_color)
-    elsif show_zeros
-      zero_color = plot_color(:green)
-      plot.points!(cols, rows, zero_color, plot.canvas.blend?)
-      plot.label!(:r, 1, "⩵ 0", zero_color)
-    else
+    label = show_zeros ? "⩵ 0" : "≠ 0"
+    if color == :auto && !show_zeros
       point_colors = vals.map { |v| v > 0.0 ? plot_color(:red) : plot_color(:blue) }
       plot.points!(cols, rows, point_colors, plot.canvas.blend?)
       plot.label!(:r, 1, "> 0", plot_color(:red))
       plot.label!(:r, 2, "< 0", plot_color(:blue))
+    else
+      point_color = plot_color(color == :auto ? :green : color)
+      plot.points!(cols, rows, point_color, plot.canvas.blend?)
+      plot.label!(:r, 1, label, point_color)
     end
 
-    if plot.xlabel.empty?
-      plot.xlabel = "#{plot.nice_repr(vals.size)} #{show_zeros ? "⩵ 0" : "≠ 0"}"
-    end
+    plot.xlabel = "#{plot.nice_repr(vals.size)} #{label}" if plot.xlabel.empty?
 
     # Keep displayed axis endpoints identical to Julia's spy.
     bc = ansi_color(border_color)
