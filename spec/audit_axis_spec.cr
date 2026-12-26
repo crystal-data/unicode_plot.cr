@@ -117,7 +117,7 @@ describe "audited axis and line behavior" do
 
     large = UnicodePlot.lineplot([1e20], [0.0],
       xlim: {1e20, 1e20}, ylim: {-1.0, 1.0})
-    lower, upper = large.raw_xlim.not_nil!
+    lower, upper = large.raw_xlim || raise "missing raw x limits"
     lower.should be < 1e20
     upper.should be > 1e20
   end

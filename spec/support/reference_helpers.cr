@@ -29,7 +29,7 @@ def heatmap_fixture_matrix(key : String) : Array(Array(Float64))
   end
 
   rows = HEATMAP_FIXTURE_JSON[key].as_a
-  matrix = rows.map { |row| row.as_a.map(&.as_f) }
+  matrix = rows.map(&.as_a.map(&.as_f))
   HEATMAP_FIXTURE_CACHE[key] = matrix
   matrix
 end

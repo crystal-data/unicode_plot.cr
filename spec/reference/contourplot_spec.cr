@@ -24,8 +24,8 @@ private def contour_reference_pixels(text : String) : {Set({Int32, Int32}), Stri
           {
             {0, 0, 0x01}, {0, 1, 0x02}, {0, 2, 0x04}, {0, 3, 0x40},
             {1, 0, 0x08}, {1, 1, 0x10}, {1, 2, 0x20}, {1, 3, 0x80},
-          }.each do |dx, dy, mask|
-            pixels.add({2 * col + dx, 4 * row + dy}) if bits & mask != 0
+          }.each do |offset_x, offset_y, mask|
+            pixels.add({2 * col + offset_x, 4 * row + offset_y}) if bits & mask != 0
           end
           io << '⠀'
         else
@@ -38,8 +38,8 @@ private def contour_reference_pixels(text : String) : {Set({Int32, Int32}), Stri
 end
 
 private def contour_pixel_near?(pixels : Set({Int32, Int32}), x : Int32, y : Int32) : Bool
-  (-1..1).any? do |dx|
-    (-1..1).any? { |dy| pixels.includes?({x + dx, y + dy}) }
+  (-1..1).any? do |offset_x|
+    (-1..1).any? { |offset_y| pixels.includes?({x + offset_x, y + offset_y}) }
   end
 end
 
