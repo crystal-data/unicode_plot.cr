@@ -17,6 +17,11 @@ module UnicodePlot
     {final_text, final_heights, spacers, source_rows}
   end
 
+  private def expand_bar_colors(colors : Array, count : Int32, source_rows : Array(Int32)) : Array(UInt32)
+    raise ArgumentError.new("colors must match bars") unless colors.size == count
+    source_rows.map { |i| ansi_color(colors[i]) }
+  end
+
   def barplot(
     text : Array(String),
     heights : Array(Float64),
@@ -43,19 +48,7 @@ module UnicodePlot
     raise ArgumentError.new("all values must be >= 0") unless heights.all? { |val| val >= 0 }
 
     final_text, final_heights, spacers, source_rows = normalize_bar_rows(text, heights)
-    expanded_color = case color
-                     when Array(Symbol)
-                       raise ArgumentError.new("colors must match bars") unless color.size == heights.size
-                       source_rows.map { |i| color.as(Array(Symbol))[i] }
-                     when Array(Int32)
-                       raise ArgumentError.new("colors must match bars") unless color.size == heights.size
-                       source_rows.map { |i| color.as(Array(Int32))[i] }
-                     when Array(UInt32)
-                       raise ArgumentError.new("colors must match bars") unless color.size == heights.size
-                       source_rows.map { |i| color.as(Array(UInt32))[i] }
-                     else
-                       color
-                     end
+    expanded_color = color.is_a?(Array) ? expand_bar_colors(color, heights.size, source_rows) : color
 
     char_width = width || default_width
     fmt = if integer_labels
@@ -94,16 +87,11 @@ module UnicodePlot
   end
 
   def barplot(text : Array(String), heights : Array(Int), **kwargs) : Plot
-    barplot_integer(text, heights, **kwargs)
+    barplot(text, heights.map(&.to_f), **kwargs, integer_labels: true)
   end
 
   def barplot(text : Array(String), heights : Array(Number), **kwargs) : Plot
     barplot(text, heights.map(&.to_f), **kwargs)
-  end
-
-  def barplot(dict : Hash(String, Float64), **kwargs) : Plot
-    pairs = dict.to_a.sort_by { |k, _| k }
-    barplot(pairs.map { |k, _| k }, pairs.map { |_, v| v }, **kwargs)
   end
 
   def barplot(dict : Hash(String, T), **kwargs) : Plot forall T
@@ -132,10 +120,6 @@ module UnicodePlot
     plot
   end
 
-  def barplot!(plot : Plot, text : Array(String), heights : Array(Int), **kwargs) : Plot
-    barplot!(plot, text, heights.map(&.to_f), **kwargs)
-  end
-
   def barplot!(plot : Plot, text : Array(String), heights : Array(Number), **kwargs) : Plot
     barplot!(plot, text, heights.map(&.to_f), **kwargs)
   end
@@ -148,10 +132,6 @@ module UnicodePlot
     barplot!(plot, [label], [height.to_f], **kwargs)
   end
 
-  private def barplot_integer(text : Array(String), heights : Array(T), **kwargs) : Plot forall T
-    barplot(text, heights.map(&.to_f), **kwargs, integer_labels: true)
-  end
-
   private def bar_float_label(value : Float64, unicode_exponent : Bool, thousands_separator : Char) : String
     if value.finite? && value == value.round && value >= Int64::MIN.to_f && value < Int64::MAX.to_f
       "#{nice_repr(value.round.to_i64, unicode_exponent, thousands_separator)}.0"
@@ -161,32 +141,12 @@ module UnicodePlot
   end
 
   # Get a representative color from a BarplotGraphics for legend labeling
-  private def suitable_color(area : BarplotGraphics, color : Array(Symbol)) : UInt32
-    color.empty? ? INVALID_COLOR : ansi_color(color.first)
+  private def suitable_color(area : BarplotGraphics, color : Array) : UInt32
+    ansi_color(color.first?)
   end
 
-  private def suitable_color(area : BarplotGraphics, color : Array(Int32)) : UInt32
-    color.empty? ? INVALID_COLOR : ansi_color(color.first)
-  end
-
-  private def suitable_color(area : BarplotGraphics, color : Array(UInt32)) : UInt32
-    color.first? || INVALID_COLOR
-  end
-
-  private def suitable_color(area : BarplotGraphics, color : Symbol) : UInt32
-    plot_color(color)
-  end
-
-  private def suitable_color(area : BarplotGraphics, color : Int32) : UInt32
+  private def suitable_color(area : BarplotGraphics, color : PlotColor | Int32) : UInt32
     ansi_color(color)
-  end
-
-  private def suitable_color(area : BarplotGraphics, color : Tuple(Int32, Int32, Int32)) : UInt32
-    plot_color(color)
-  end
-
-  private def suitable_color(area : BarplotGraphics, color : UInt32) : UInt32
-    plot_color(color)
   end
 
   private def suitable_color(area : BarplotGraphics, color : Nil) : UInt32

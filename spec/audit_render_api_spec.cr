@@ -60,6 +60,18 @@ describe "audited rendering and public APIs" do
     cleanup.call(area)
   end
 
+  it "keeps palette and encoded colors aligned with multiline bars and legends" do
+    red = UnicodePlot.ansi_color(196)
+    blue = UnicodePlot.ansi_color(21)
+    {[196, 21], [red, blue]}.each do |colors|
+      plot = UnicodePlot.barplot(["a\nb", "c"], [1, 2], color: colors, name: "first")
+      UnicodePlot.barplot!(plot, "d", 3, name: "last")
+      plot.graphics.as(UnicodePlot::BarplotGraphics).colors.should eq([red, red, blue, blue])
+      plot.colors_right[1].should eq(red)
+      plot.colors_right[2].should eq(blue)
+    end
+  end
+
   it "renders large finite bars and polar radii without integer overflow" do
     UnicodePlot.barplot(["a"], [1e20]).to_s.should contain("a")
     UnicodePlot.barplot(["a"], [Int64::MAX]).to_s.should contain("a")

@@ -43,11 +43,7 @@ module UnicodePlot
       raise ArgumentError.new("colors must match bars") unless @colors.size == bars.size
     end
 
-    private def resolve_colors(color : Array(Symbol), size : Int32) : Array(UInt32)
-      color.map { |col| UnicodePlot.ansi_color(col) }
-    end
-
-    private def resolve_colors(color : Array(Int32), size : Int32) : Array(UInt32)
+    private def resolve_colors(color : Array(Symbol) | Array(Int32), size : Int32) : Array(UInt32)
       color.map { |col| UnicodePlot.ansi_color(col) }
     end
 
@@ -55,20 +51,8 @@ module UnicodePlot
       color
     end
 
-    private def resolve_colors(color : Symbol, size : Int32) : Array(UInt32)
+    private def resolve_colors(color : PlotColor | Int32, size : Int32) : Array(UInt32)
       Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def resolve_colors(color : Int32, size : Int32) : Array(UInt32)
-      Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def resolve_colors(color : Tuple(Int32, Int32, Int32), size : Int32) : Array(UInt32)
-      Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def resolve_colors(color : UInt32, size : Int32) : Array(UInt32)
-      Array.new(size, color)
     end
 
     def nrows : Int32
@@ -157,34 +141,13 @@ module UnicodePlot
       raise ArgumentError.new("spacer_rows must match bars") unless new_spacers.size == bars.size
       @bars.concat(bars)
       @spacer_rows.concat(new_spacers)
-      new_colors = append_colors(bars.size, color)
-      @colors.concat(new_colors)
+      @colors.concat(resolve_colors(color || @colors.last? || :green, bars.size))
       @ncols = Math.max(@ncols, @bars.each_with_index.max_of { |bar, i| @spacer_rows[i] ? 0 : @formatter.call(bar).size } + 7)
       self
     end
 
     def add_row!(bar : Float64, color : (Symbol | Int32 | UInt32 | {Int32, Int32, Int32})? = nil) : self
       add_row!([bar], color)
-    end
-
-    private def append_colors(size : Int32, color : Nil) : Array(UInt32)
-      Array.new(size, @colors.last? || UnicodePlot.ansi_color(:green))
-    end
-
-    private def append_colors(size : Int32, color : Symbol) : Array(UInt32)
-      Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def append_colors(size : Int32, color : Int32) : Array(UInt32)
-      Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def append_colors(size : Int32, color : Tuple(Int32, Int32, Int32)) : Array(UInt32)
-      Array.new(size, UnicodePlot.ansi_color(color))
-    end
-
-    private def append_colors(size : Int32, color : UInt32) : Array(UInt32)
-      Array.new(size, color)
     end
   end
 end
